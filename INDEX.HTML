@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宝贝成长记录</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f7f7f5; color: #1a1a1a; }
+.app { max-width: 680px; margin: 0 auto; padding: 1.5rem 1rem; }
+.tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tab { padding: 8px 18px; border-radius: 20px; border: 1px solid #ddd; background: transparent; cursor: pointer; font-size: 14px; color: #666; transition: all 0.2s; }
+.tab.active { background: #e6f1fb; color: #185fa5; border-color: transparent; font-weight: 500; }
+.section { display: none; }
+.section.active { display: block; }
+.card { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.section-title { font-size: 13px; color: #888; margin-bottom: 1rem; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 13px; color: #666; }
+.form-group input, .form-group textarea, .form-group select {
+  padding: 9px 12px; border: 1px solid #ddd; border-radius: 8px;
+  font-size: 14px; font-family: inherit; outline: none; background: #fff; color: #1a1a1a;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #378add; }
+.form-group textarea { height: 80px; resize: none; }
+.btn-primary { padding: 9px 20px; background: #e6f1fb; color: #185fa5; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; font-family: inherit; }
+.btn-secondary { padding: 9px 20px; background: transparent; color: #666; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; font-size: 14px; font-family: inherit; }
+.entry-list { display: flex; flex-direction: column; gap: 10px; }
+.entry-item { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 1rem 1.25rem; }
+.entry-date { font-size: 12px; color: #aaa; margin-bottom: 6px; }
+.entry-title { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+.entry-body { font-size: 13px; color: #666; line-height: 1.6; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; margin-right: 6px; margin-top: 6px; }
+.tag-pink { background: #FBEAF0; color: #993556; }
+.tag-teal { background: #E1F5EE; color: #0F6E56; }
+.tag-amber { background: #FAEEDA; color: #854F0B; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+.stat-card { background: #f3f3f0; border-radius: 8px; padding: 1rem; text-align: center; }
+.stat-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+.stat-value { font-size: 22px; font-weight: 500; }
+.stat-unit { font-size: 12px; color: #aaa; }
+.chart-area { position: relative; height: 140px; margin: 1rem 0; }
+.chart-svg { width: 100%; height: 100%; }
+.milestone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.milestone-item { border: 1px solid #eee; border-radius: 12px; padding: 1rem; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; transition: all 0.2s; background: #fff; }
+.milestone-item.done { border-color: #5DCAA5; background: #E1F5EE; }
+.milestone-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; background: #f3f3f0; }
+.milestone-item.done .milestone-icon { background: #9FE1CB; }
+.milestone-name { font-size: 13px; font-weight: 500; }
+.milestone-age { font-size: 11px; color: #aaa; margin-top: 2px; }
+.milestone-item.done .milestone-name { color: #085041; }
+.milestone-item.done .milestone-age { color: #0F6E56; }
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+.photo-placeholder { aspect-ratio: 1; border-radius: 8px; background: #f3f3f0; border: 1px dashed #ddd; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font-size: 11px; color: #aaa; }
+.header-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: #F4C0D1; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.child-name { font-size: 20px; font-weight: 500; }
+.child-age { font-size: 13px; color: #666; }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.empty-tip { font-size: 13px; color: #aaa; padding: 1rem 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header-bar">
+    <div class="avatar" id="avatarEl">👶</div>
+    <div>
+      <div class="child-name" id="childName">小宝贝</div>
+      <div class="child-age" id="childAge">点击设置填写出生日期</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('diary', this)">日记</button>
+    <button class="tab" onclick="switchTab('growth', this)">身高体重</button>
+    <button class="tab" onclick="switchTab('milestone', this)">里程碑</button>
+    <button class="tab" onclick="switchTab('photos', this)">相册</button>
+    <button class="tab" onclick="switchTab('settings', this)">设置</button>
+  </div>
+
+  <!-- 日记 -->
+  <div id="diary" class="section active">
+    <div class="card">
+      <div class="section-title">写一篇日记</div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <input type="text" id="diaryTitle" placeholder="今天发生了什么？" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <input type="date" id="diaryDate" />
+        </div>
+        <div class="form-group">
+          <select id="diaryMood">
+            <option value="">心情标签</option>
+            <option value="happy">开心</option>
+            <option value="milestone">里程碑</option>
+            <option value="funny">搞笑</option>
+            <option value="touching">感动</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <textarea id="diaryContent" placeholder="记录今天的点点滴滴..."></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" onclick="addDiary()">保存日记</button>
+        <button class="btn-secondary" onclick="clearDiary()">清空</button>
+      </div>
+    </div>
+    <div class="section-title">日记记录</div>
+    <div class="entry-list" id="diaryList">
+      <div class="entry-item">
+        <div class="entry-date">2024-05-20</div>
+        <div class="entry-title">第一次叫"妈妈"！</div>
+        <div class="entry-body">今天下午，宝贝清晰地叫了一声妈妈，妈妈当场泪奔。这一刻等了好久好久。</div>
+        <span class="tag tag-pink">感动</span><span class="tag tag-teal">里程碑</span>
+      </div>
+      <div class="entry-item">
+        <div class="entry-date">2024-04-10</div>
+        <div class="entry-title">第一次走路</div>
+        <div class="entry-body">颤颤巍巍走了三步，然后坐下来看着我们大笑，好像在说：看，我会走路了！</div>
+        <span class="tag tag-teal">里程碑</span><span class="tag tag-amber">搞笑</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 身高体重 -->
+  <div id="growth" class="section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">当前身高</div>
+        <div class="stat-value" id="currentHeight">--</div>
+        <div class="stat-unit">厘米</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">当前体重</div>
+        <div class="stat-value" id="currentWeight">--</div>
+        <div class="stat-unit">千克</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">记录次数</div>
+        <div class="stat-value" id="recordCount">0</div>
+        <div class="stat-unit">次</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">身高成长曲线</div>
+      <div class="chart-area">
+        <svg class="chart-svg" viewBox="0 0 600 130" id="heightChart">
+          <text x="300" y="70" text-anchor="middle" font-size="13" fill="#aaa">添加记录后显示曲线</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">添加新记录</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="growthDate" />
+        </div>
+        <div class="form-group">
+          <label>身高（cm）</label>
+          <input type="number" id="growthHeight" placeholder="例：88" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>体重（kg）</label>
+          <input type="number" id="growthWeight" placeholder="例：12.5" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label>头围（cm）</label>
+          <input type="number" id="growthHead" placeholder="例：48" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addGrowth()">保存记录</button>
+    </div>
+    <div id="growthList" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+
+  <!-- 里程碑 -->
+  <div id="milestone" class="section">
+    <p class="empty-tip" style="margin-bottom:1rem;">点击标记已完成的里程碑 ✓</p>
+    <div class="milestone-grid" id="milestoneGrid"></div>
+  </div>
+
+  <!-- 相册 -->
+  <div id="photos" class="section">
+    <div class="card">
+      <div class="section-title">添加照片</div>
+      <input type="file" id="photoInput" accept="image/*" multiple style="margin-bottom:12px;" onchange="addPhotos(this)">
+      <p style="font-size:13px;color:#888;line-height:1.7;">选择图片后会显示在下方相册中。注意：刷新页面后照片会消失，建议在手机APP版本中使用照片功能。</p>
+    </div>
+    <div class="photo-grid" id="photoGrid">
+      <div class="photo-placeholder"><span style="font-size:20px;">📷</span><span>暂无照片</span></div>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div id="settings" class="section">
+    <div class="card">
+      <div class="section-title">宝贝信息</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>宝贝名字</label>
+          <input type="text" id="settingName" placeholder="小宝贝" />
+        </div>
+        <div class="form-group">
+          <label>出生日期</label>
+          <input type="date" id="settingBirth" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>头像</label>
+          <select id="settingAvatar">
+            <option value="👶">👶 宝宝</option>
+            <option value="🌸">🌸 花朵</option>
+            <option value="⭐">⭐ 星星</option>
+            <option value="🐣">🐣 小鸡</option>
+            <option value="🐻">🐻 小熊</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="saveSettings()">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const milestoneData = [
+  { icon:"😊", name:"第一次微笑", age:"1-2个月" },
+  { icon:"🎵", name:"咿呀学语", age:"2-4个月" },
+  { icon:"🙆", name:"抬头", age:"3-4个月" },
+  { icon:"🔄", name:"翻身", age:"4-6个月" },
+  { icon:"🙌", name:"坐稳", age:"6-8个月" },
+  { icon:"🐛", name:"开始爬行", age:"7-10个月" },
+  { icon:"👋", name:"挥手再见", age:"8-10个月" },
+  { icon:"🦷", name:"第一颗牙", age:"6-10个月" },
+  { icon:"🗣️", name:"叫爸爸妈妈", age:"10-14个月" },
+  { icon:"🚶", name:"独立行走", age:"12-15个月" },
+  { icon:"🥄", name:"自己用勺吃饭", age:"12-18个月" },
+  { icon:"🏃", name:"奔跑", age:"18-24个月" },
+];
+
+let doneMilestones = new Set();
+let growthRecords = [];
+
+function load() {
+  try {
+    const d = localStorage.getItem("babyApp");
+    if (d) {
+      const p = JSON.parse(d);
+      doneMilestones = new Set(p.milestones || []);
+      growthRecords = p.growth || [];
+      if (p.name) { document.getElementById("childName").textContent = p.name; document.getElementById("settingName").value = p.name; }
+      if (p.birth) { document.getElementById("settingBirth").value = p.birth; updateAge(p.birth); }
+      if (p.avatar) { document.getElementById("avatarEl").textContent = p.avatar; document.getElementById("settingAvatar").value = p.avatar; }
+      renderGrowthList();
+      updateGrowthStats();
+    }
+  } catch(e) {}
+}
+
+function save() {
+  try {
+    localStorage.setItem("babyApp", JSON.stringify({
+      milestones: [...doneMilestones],
+      growth: growthRecords,
+      name: document.getElementById("childName").textContent,
+      birth: document.getElementById("settingBirth").value,
+      avatar: document.getElementById("avatarEl").textContent,
+    }));
+  } catch(e) {}
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(tab).classList.add("active");
+}
+
+function addDiary() {
+  const title = document.getElementById("diaryTitle").value.trim();
+  const date = document.getElementById("diaryDate").value;
+  const content = document.getElementById("diaryContent").value.trim();
+  const mood = document.getElementById("diaryMood").value;
+  if (!title && !content) return alert("请填写标题或内容");
+  const moodMap = { happy:["开心","tag-amber"], milestone:["里程碑","tag-teal"], funny:["搞笑","tag-amber"], touching:["感动","tag-pink"] };
+  const tag = mood && moodMap[mood] ? `<span class="tag ${moodMap[mood][1]}">${moodMap[mood][0]}</span>` : "";
+  const item = document.createElement("div");
+  item.className = "entry-item";
+  item.innerHTML = `<div class="entry-date">${date || new Date().toISOString().split("T")[0]}</div><div class="entry-title">${title||"无题"}</div><div class="entry-body">${content}</div>${tag}`;
+  document.getElementById("diaryList").prepend(item);
+  clearDiary();
+}
+
+function clearDiary() {
+  ["diaryTitle","diaryContent"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("diaryMood").value = "";
+}
+
+function addGrowth() {
+  const date = document.getElementById("growthDate").value;
+  const h = parseFloat(document.getElementById("growthHeight").value);
+  const w = parseFloat(document.getElementById("growthWeight").value);
+  if (!date || (!h && !w)) return alert("请填写日期和至少一项数据");
+  growthRecords.push({ date, height: h||null, weight: w||null });
+  growthRecords.sort((a,b) => a.date.localeCompare(b.date));
+  renderGrowthList();
+  updateGrowthStats();
+  renderChart();
+  save();
+  ["growthHeight","growthWeight","growthHead"].forEach(id => document.getElementById(id).value = "");
+}
+
+function renderGrowthList() {
+  const list = document.getElementById("growthList");
+  list.innerHTML = [...growthRecords].reverse().map(r => `
+    <div class="entry-item">
+      <div class="entry-date">${r.date}</div>
+      <div style="display:flex;gap:1rem;margin-top:4px;">
+        ${r.height ? `<span style="font-size:14px;">身高 <strong>${r.height}</strong> cm</span>` : ""}
+        ${r.weight ? `<span style="font-size:14px;">体重 <strong>${r.weight}</strong> kg</span>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+function updateGrowthStats() {
+  const last = growthRecords[growthRecords.length - 1];
+  document.getElementById("currentHeight").textContent = last && last.height ? last.height : "--";
+  document.getElementById("currentWeight").textContent = last && last.weight ? last.weight : "--";
+  document.getElementById("recordCount").textContent = growthRecords.length;
+}
+
+function renderChart() {
+  const withH = growthRecords.filter(r => r.height);
+  if (withH.length < 2) return;
+  const svg = document.getElementById("heightChart");
+  const heights = withH.map(r => r.height);
+  const minH = Math.min(...heights) - 2;
+  const maxH = Math.max(...heights) + 2;
+  const W = 560, H = 110, padL = 40, padT = 10;
+  const points = withH.map((r, i) => {
+    const x = padL + (i / (withH.length - 1)) * W;
+    const y = padT + (1 - (r.height - minH) / (maxH - minH)) * H;
+    return [Math.round(x), Math.round(y)];
+  });
+  const polyline = points.map(p => p.join(",")).join(" ");
+  const labels = withH.map((r, i) => {
+    const [x, y] = points[i];
+    return `<text x="${x}" y="135" text-anchor="middle" font-size="10" fill="#aaa">${r.date.slice(5)}</text>
+            <circle cx="${x}" cy="${y}" r="4" fill="#378add"/>
+            <text x="${x}" y="${y-8}" text-anchor="middle" font-size="10" fill="#378add">${r.height}</text>`;
+  }).join("");
+  svg.innerHTML = `
+    <polyline points="${polyline}" fill="none" stroke="#378add" stroke-width="2.5" stroke-linejoin="round"/>
+    ${labels}
+    <text x="${padL-5}" y="${padT+5}" text-anchor="end" font-size="10" fill="#aaa">${maxH}</text>
+    <text x="${padL-5}" y="${padT+H+5}" text-anchor="end" font-size="10" fill="#aaa">${minH}</text>
+  `;
+}
+
+function renderMilestones() {
+  const grid = document.getElementById("milestoneGrid");
+  grid.innerHTML = milestoneData.map((m, i) => `
+    <div class="milestone-item ${doneMilestones.has(i) ? 'done' : ''}" onclick="toggleMilestone(${i})">
+      <div class="milestone-icon">${m.icon}</div>
+      <div>
+        <div class="milestone-name">${m.name}</div>
+        <div class="milestone-age">${m.age}${doneMilestones.has(i) ? ' · 已完成 ✓' : ''}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function toggleMilestone(i) {
+  if (doneMilestones.has(i)) doneMilestones.delete(i); else doneMilestones.add(i);
+  renderMilestones();
+  save();
+}
+
+function addPhotos(input) {
+  const grid = document.getElementById("photoGrid");
+  const existing = grid.querySelectorAll(".photo-placeholder.real");
+  if (existing.length === 0) grid.innerHTML = "";
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const div = document.createElement("div");
+      div.className = "photo-placeholder real";
+      div.style.cssText = `background:url(${e.target.result}) center/cover no-repeat;border:none;`;
+      grid.appendChild(div);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function saveSettings() {
+  const name = document.getElementById("settingName").value.trim();
+  const birth = document.getElementById("settingBirth").value;
+  const avatar = document.getElementById("settingAvatar").value;
+  if (name) document.getElementById("childName").textContent = name;
+  document.getElementById("avatarEl").textContent = avatar;
+  if (birth) updateAge(birth);
+  save();
+  alert("保存成功！");
+}
+
+function updateAge(birth) {
+  const b = new Date(birth);
+  const now = new Date();
+  let months = (now.getFullYear() - b.getFullYear()) * 12 + (now.getMonth() - b.getMonth());
+  const years = Math.floor(months / 12);
+  months = months % 12;
+  document.getElementById("childAge").textContent = `${years}岁${months}个月 · 出生: ${birth}`;
+}
+
+document.getElementById("diaryDate").value = new Date().toISOString().split("T")[0];
+document.getElementById("growthDate").value = new Date().toISOString().split("T")[0];
+renderMilestones();
+load();
+</script>
+</body>
+</html>
